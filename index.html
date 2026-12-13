@@ -1151,12 +1151,31 @@
     function saveState() {
       try {
         localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        // Also queue a cloud save when the authenticated Supabase session is ready.
+        if (window.__amarJapaneCloudSave) window.__amarJapaneCloudSave(state);
       } catch (err) {
         toast('তথ্য সংরক্ষণে সমস্যা হয়েছে');
       }
     }
 
     let state = loadState();
+    // A narrow bridge lets the authentication/cloud-sync script read and replace app state.
+    window.__amarJapaneStateBridge = {
+      get: () => state,
+      set: (next) => {
+        const def = getDefaultState();
+        state = {
+          ...def,
+          ...(next || {}),
+          profile: { ...def.profile, ...((next && next.profile) || {}) },
+          savedAccounts: { ...def.savedAccounts, ...((next && next.savedAccounts) || {}) },
+          fixedBills: next && Array.isArray(next.fixedBills) ? next.fixedBills : def.fixedBills,
+        };
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        renderAll();
+        if (typeof renderDocuments === 'function') renderDocuments();
+      }
+    };
     let currentNav = 'dashboard';
     let showAllMode = false;
     let taskFilter = 'today';
@@ -2441,6 +2460,70 @@
       const SUPABASE_URL = 'https://bmupxdosnmeoizhdsemp.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_EzxsTSkodqJWUuhCH_3WDw_d9-3lGXF';
       const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      // Per-user cloud backup/sync. Create the `app_data` table using the SQL
+      // supplied with this file before expecting cross-device sync to work.
+      let cloudUserId = null;
+      let cloudReady = false;
+      let cloudSaveTimer = null;
+      let cloudSaveInFlight = Promise.resolve();
+      let cloudChannel = null;
+      async function syncStateFromCloud(session) {
+        cloudReady = false;
+        cloudUserId = session && session.user ? session.user.id : null;
+        if (!cloudUserId) return;
+        const { data, error } = await client.from('app_data')
+          .select('data').eq('user_id', cloudUserId).maybeSingle();
+        if (error) {
+          console.error('Supabase cloud sync read failed:', error);
+          toast('ক্লাউড তথ্য পাওয়া যায়নি। Supabase-এর app_data টেবিল ও RLS SQL সেটআপ করুন।');
+          return;
+        }
+        if (data && data.data && window.__amarJapaneStateBridge) {
+          window.__amarJapaneStateBridge.set(data.data);
+        } else if (window.__amarJapaneStateBridge) {
+          // First device to sign in seeds the user's cloud record.
+          const initialState = window.__amarJapaneStateBridge.get();
+          const { error: insertError } = await client.from('app_data').upsert({
+            user_id: cloudUserId, data: initialState, updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (insertError) {
+            console.error('Supabase cloud sync initial save failed:', insertError);
+            toast('ক্লাউডে প্রথম তথ্য সংরক্ষণ হয়নি। Supabase SQL/RLS পরীক্ষা করুন।');
+            return;
+          }
+        }
+        cloudReady = true;
+        // Push changes made on another signed-in device into this open app.
+        if (cloudChannel) { client.removeChannel(cloudChannel); cloudChannel = null; }
+        cloudChannel = client.channel('amar-japane-data-' + cloudUserId)
+          .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'app_data', filter: 'user_id=eq.' + cloudUserId
+          }, (payload) => {
+            if (!cloudReady || !payload.new || !payload.new.data || !window.__amarJapaneStateBridge) return;
+            window.__amarJapaneStateBridge.set(payload.new.data);
+            toast('অন্য ডিভাইসের পরিবর্তন আপডেট হয়েছে');
+          })
+          .subscribe();
+        toast('আপনার তথ্য ক্লাউডের সঙ্গে সিঙ্ক হয়েছে');
+      }
+      window.__amarJapaneCloudSave = (stateSnapshot) => {
+        if (!cloudReady || !cloudUserId) return;
+        clearTimeout(cloudSaveTimer);
+        const userId = cloudUserId;
+        const snapshot = JSON.parse(JSON.stringify(stateSnapshot));
+        cloudSaveTimer = setTimeout(() => {
+          cloudSaveInFlight = cloudSaveInFlight.then(async () => {
+            if (!cloudReady || cloudUserId !== userId) return;
+            const { error } = await client.from('app_data').upsert({
+              user_id: userId, data: snapshot, updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+            if (error) {
+              console.error('Supabase cloud sync save failed:', error);
+              toast('ক্লাউডে সংরক্ষণ হয়নি। ইন্টারনেট ও Supabase সেটিংস দেখুন।');
+            }
+          });
+        }, 700);
+      };
       const loginScreen = document.getElementById('loginScreen');
       const biometricScreen = document.getElementById('biometricScreen');
       const appRoot = document.getElementById('appRoot');
@@ -2534,6 +2617,7 @@
           loginError.classList.remove('hidden'); loginSubmit.disabled = false; loginSubmit.textContent = 'লগইন করুন'; return;
         }
         currentSession = data.session; loginSubmit.disabled = false; loginSubmit.textContent = 'লগইন করুন';
+        await syncStateFromCloud(data.session);
         if (!localStorage.getItem(CRED_KEY)) {
           try {
             await registerBiometric();
@@ -2565,10 +2649,10 @@
         } finally { btn.disabled = false; btn.textContent = 'ফিঙ্গারপ্রিন্ট দিয়ে খুলুন'; }
       });
       document.getElementById('biometricSignOutBtn').addEventListener('click', async () => {
-        await client.auth.signOut(); currentSession = null; showLogin();
+        await client.auth.signOut(); currentSession = null; cloudReady = false; cloudUserId = null; if (cloudChannel) { client.removeChannel(cloudChannel); cloudChannel = null; } showLogin();
       });
       document.getElementById('logoutBtn').addEventListener('click', async () => {
-        await client.auth.signOut(); currentSession = null; showLogin();
+        await client.auth.signOut(); currentSession = null; cloudReady = false; cloudUserId = null; if (cloudChannel) { client.removeChannel(cloudChannel); cloudChannel = null; } showLogin();
       });
       // On later visits, automatically request the device biometric check as soon
       // as Supabase restores the existing session. Browser/OS may still require
@@ -2599,9 +2683,10 @@
           btn.textContent = 'ফিঙ্গারপ্রিন্ট দিয়ে খুলুন';
         }
       }
-      client.auth.getSession().then(({ data, error }) => {
+      client.auth.getSession().then(async ({ data, error }) => {
         if (error || !data.session) { showLogin(); return; }
         currentSession = data.session;
+        await syncStateFromCloud(data.session);
         autoUnlockOnStartup();
       });
       client.auth.onAuthStateChange((_event, session) => {
