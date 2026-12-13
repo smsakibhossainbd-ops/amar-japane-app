@@ -123,7 +123,15 @@
         <h1 class="text-2xl font-extrabold text-navy-900">আমার জাপানের প্রতিদিন</h1>
         <p class="text-sm text-slate-500 mt-1">私の日本の毎日 · নিরাপদ লগইন</p>
       </div>
-      <form id="loginForm" class="space-y-4">
+      <div class="space-y-3 mb-5 text-center">
+        <button id="loginBiometricBtn" type="button" class="w-full rounded-xl bg-navy-900 hover:bg-crimson-600 text-white font-bold py-4 transition-colors flex items-center justify-center gap-2">
+          <span class="text-2xl" aria-hidden="true">☝️</span> ফিঙ্গারপ্রিন্ট দিয়ে প্রবেশ করুন
+        </button>
+        <p id="loginBiometricHint" class="text-xs text-slate-500">আগে এই ডিভাইসে লগইন ও ফিঙ্গারপ্রিন্ট সেটআপ করা থাকলে সরাসরি প্রবেশ করুন।</p>
+        <p id="loginBiometricError" class="hidden text-sm text-red-600" role="alert"></p>
+        <button id="showPasswordLoginBtn" type="button" class="text-sm text-navy-900 underline font-semibold">প্রথমবার? ইমেইল ও পাসওয়ার্ড দিয়ে লগইন</button>
+      </div>
+      <form id="loginForm" class="space-y-4 hidden">
         <div>
           <label for="loginEmail" class="block text-sm font-semibold text-slate-700 mb-1.5">ইমেইল ঠিকানা</label>
           <input id="loginEmail" type="email" autocomplete="username" required placeholder="আপনার ইমেইল লিখুন" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-700" />
@@ -135,7 +143,7 @@
         <p id="loginError" class="hidden text-sm text-red-600" role="alert"></p>
         <button id="loginSubmit" type="submit" class="w-full rounded-xl bg-navy-900 hover:bg-crimson-600 text-white font-bold py-3.5 transition-colors">লগইন করুন</button>
       </form>
-      <p class="text-xs text-center text-slate-400 mt-6">আপনার Supabase অ্যাকাউন্টের ইমেইল ও পাসওয়ার্ড ব্যবহার করুন।</p>
+      <p class="text-xs text-center text-slate-400 mt-6">প্রথমবার ইমেইল-পাসওয়ার্ড দিয়ে লগইন করুন। এরপর এই ডিভাইসে বায়োমেট্রিক চালু হলে পরেরবার সরাসরি ফিঙ্গারপ্রিন্ট ব্যবহার করতে পারবেন।</p>
     </div>
   </section>
 
@@ -2460,6 +2468,35 @@
       };
       const randomBytes = (n=32) => crypto.getRandomValues(new Uint8Array(n));
       const checkSupport = () => window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials;
+      const loginBiometricBtn = document.getElementById('loginBiometricBtn');
+      const loginBiometricError = document.getElementById('loginBiometricError');
+      const showPasswordLoginBtn = document.getElementById('showPasswordLoginBtn');
+      showPasswordLoginBtn.addEventListener('click', () => {
+        loginForm.classList.remove('hidden');
+        showPasswordLoginBtn.classList.add('hidden');
+        document.getElementById('loginEmail').focus();
+      });
+      loginBiometricBtn.addEventListener('click', async () => {
+        loginBiometricError.classList.add('hidden');
+        const saved = localStorage.getItem(CRED_KEY);
+        if (!currentSession || !saved) {
+          loginBiometricError.textContent = 'এই ডিভাইসে আগে ইমেইল-পাসওয়ার্ড দিয়ে লগইন করে ফিঙ্গারপ্রিন্ট সেটআপ করুন।';
+          loginBiometricError.classList.remove('hidden');
+          loginForm.classList.remove('hidden');
+          showPasswordLoginBtn.classList.add('hidden');
+          return;
+        }
+        loginBiometricBtn.disabled = true;
+        loginBiometricBtn.textContent = 'ফিঙ্গারপ্রিন্ট যাচাই হচ্ছে…';
+        try { await verifyBiometric(); showApp(); }
+        catch (e) {
+          loginBiometricError.textContent = e.name === 'NotAllowedError' ? 'ফিঙ্গারপ্রিন্ট যাচাই হয়নি। আবার চেষ্টা করুন।' : (e.message || 'যাচাই করা যায়নি।');
+          loginBiometricError.classList.remove('hidden');
+        } finally {
+          loginBiometricBtn.disabled = false;
+          loginBiometricBtn.innerHTML = '<span class="text-2xl" aria-hidden="true">☝️</span> ফিঙ্গারপ্রিন্ট দিয়ে প্রবেশ করুন';
+        }
+      });
 
       async function registerBiometric() {
         if (!checkSupport()) throw new Error('ফিঙ্গারপ্রিন্ট চালু করতে HTTPS ওয়েবসাইট এবং WebAuthn সমর্থিত ব্রাউজার প্রয়োজন।');
@@ -2496,7 +2533,16 @@
           loginError.textContent = 'লগইন করা যায়নি। ইমেইল ও পাসওয়ার্ড সঠিক আছে কি না দেখুন।';
           loginError.classList.remove('hidden'); loginSubmit.disabled = false; loginSubmit.textContent = 'লগইন করুন'; return;
         }
-        currentSession = data.session; loginSubmit.disabled = false; loginSubmit.textContent = 'লগইন করুন'; showApp();
+        currentSession = data.session; loginSubmit.disabled = false; loginSubmit.textContent = 'লগইন করুন';
+        if (!localStorage.getItem(CRED_KEY)) {
+          try {
+            await registerBiometric();
+            alert('ফিঙ্গারপ্রিন্ট সেটআপ সম্পন্ন হয়েছে। পরেরবার অ্যাপ খুললে সরাসরি ফিঙ্গারপ্রিন্ট দিয়ে প্রবেশ করতে পারবেন।');
+          } catch (e) {
+            alert('লগইন হয়েছে, তবে ফিঙ্গারপ্রিন্ট চালু করা যায়নি: ' + (e.message || 'ডিভাইস/ব্রাউজার সমর্থন নেই।') + ' অ্যাপের ভেতর থেকে পরে ফিঙ্গারপ্রিন্ট চালু করতে পারবেন।');
+          }
+        }
+        showApp();
       });
 
       document.getElementById('enableBiometricBtn').addEventListener('click', async () => {
@@ -2524,10 +2570,39 @@
       document.getElementById('logoutBtn').addEventListener('click', async () => {
         await client.auth.signOut(); currentSession = null; showLogin();
       });
+      // On later visits, automatically request the device biometric check as soon
+      // as Supabase restores the existing session. Browser/OS may still require
+      // the user to approve the biometric prompt; web pages cannot bypass that.
+      let startupUnlockStarted = false;
+      async function autoUnlockOnStartup() {
+        if (startupUnlockStarted) return;
+        startupUnlockStarted = true;
+        const saved = localStorage.getItem(CRED_KEY);
+        if (!currentSession) { showLogin(); return; }
+        if (!saved) { showApp(); return; }
+        showBiometric();
+        const btn = document.getElementById('biometricUnlockBtn');
+        biometricError.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'ফিঙ্গারপ্রিন্ট যাচাই হচ্ছে…';
+        try {
+          await verifyBiometric();
+          if (currentSession) showApp();
+        } catch (e) {
+          // Keep the biometric screen visible and let the user retry manually.
+          biometricError.textContent = e.name === 'NotAllowedError'
+            ? 'স্বয়ংক্রিয় যাচাই সম্পন্ন হয়নি। নিচের বাটনে চাপ দিয়ে আবার ফিঙ্গারপ্রিন্ট দিন।'
+            : (e.message || 'ফিঙ্গারপ্রিন্ট যাচাই করা যায়নি। নিচের বাটনে আবার চেষ্টা করুন।');
+          biometricError.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ফিঙ্গারপ্রিন্ট দিয়ে খুলুন';
+        }
+      }
       client.auth.getSession().then(({ data, error }) => {
         if (error || !data.session) { showLogin(); return; }
         currentSession = data.session;
-        if (localStorage.getItem(CRED_KEY)) showBiometric(); else showApp();
+        autoUnlockOnStartup();
       });
       client.auth.onAuthStateChange((_event, session) => {
         currentSession = session; if (!session) showLogin();
