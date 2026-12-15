@@ -243,7 +243,7 @@ aside{top:142px;height:calc(100vh - 142px)}
 <script>
 const SUPABASE_URL="https://bmupxdosnmeoizhdsemp.supabase.co";
 const SUPABASE_KEY="sb_publishable_EzxsTSkodqJWUuhCH_3WDw_d9-3lGXF";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}});
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let cloudUser=null, cloudSyncTimer=null, cloudSyncBusy=false, cloudLastUpdate="";
 const $=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Tokyo'});
 const keys=['tasks','dailyIncome','monthlyIncome','bills','expenses','remit','tuition','savings','docs','billTypes','profile'];
@@ -274,21 +274,22 @@ async function loadCloudData(){if(!cloudUser)return;const {data,error}=await sup
 function queueCloudSync(){if(!cloudUser)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(pushCloudData,900)}
 async function pushCloudData(){if(!cloudUser||cloudSyncBusy)return;cloudSyncBusy=true;try{await uploadLegacyDocs();const payload={};keys.forEach(k=>payload[k]=db[k]);const {error}=await supabaseClient.from('japan_daily_cloud').upsert({user_id:cloudUser.id,data:payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;cloudLastUpdate=new Date().toISOString();const badge=$('cloudStatus');if(badge)badge.textContent='☁️ অনলাইন Sync হয়েছে'}catch(e){console.error(e);const badge=$('cloudStatus');if(badge)badge.textContent='⚠️ Sync হয়নি — '+(e.message||'নেটওয়ার্ক পরীক্ষা করুন')}finally{cloudSyncBusy=false}}
 async function uploadLegacyDocs(){if(!cloudUser)return;for(const d of db.docs){if(d.storagePath)continue;let blob=d.id?await getDocBlob(d.id):null;if(!blob&&d.data){try{blob=await (await fetch(d.data)).blob()}catch{}}if(!blob)continue;const path=cloudUser.id+'/'+(d.id||('doc_'+Date.now()))+'/'+(d.file||'document');const {error}=await supabaseClient.storage.from('japan-daily-docs').upload(path,blob,{contentType:d.type||blob.type||'application/octet-stream',upsert:true});if(error)throw error;d.storagePath=path;save('docs')}}
-supabaseClient.auth.getSession().then(({data,error})=>{if(!error&&data.session){cloudUser=data.session.user;enterApp()}});
+supabaseClient.auth.getSession().then(({data,error})=>{if(!error&&data.session&&!localStorage.getItem('jd_biometric_credential')){cloudUser=data.session.user;enterApp()}});
 async function pollCloudData(){if(!cloudUser||cloudSyncBusy)return;const {data,error}=await supabaseClient.from('japan_daily_cloud').select('data,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error||!data||!data.data)return;if(data.updated_at&&data.updated_at>cloudLastUpdate){keys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(data.data,k))db[k]=data.data[k]});keys.forEach(save);cloudLastUpdate=data.updated_at;renderAll();const badge=$('cloudStatus');if(badge)badge.textContent='☁️ অন্য ডিভাইসের পরিবর্তন Sync হয়েছে'}}
 setInterval(pollCloudData,15000);
 
-function biometricReady(){return window.isSecureContext&&!!window.PublicKeyCredential&&!!navigator.credentials&&typeof supabaseClient.auth.registerPasskey==='function'&&typeof supabaseClient.auth.signInWithPasskey==='function'}
+function b64url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fromB64url(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))}
+function biometricReady(){return window.isSecureContext&&!!window.PublicKeyCredential&&!!navigator.credentials}
 async function setupFingerprint(){
- if(!cloudUser)return alert('প্রথমে ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।');
- if(!biometricReady())return alert('Passkey সমর্থিত ব্রাউজার প্রয়োজন। Chrome/Edge/Safari-এর আপডেটেড সংস্করণে HTTPS দিয়ে চেষ্টা করুন।');
- try{const {data,error}=await supabaseClient.auth.registerPasskey();if(error)throw error;alert('Passkey সফলভাবে Supabase-এ নিবন্ধিত হয়েছে। আপনার Google Password Manager/Apple Passwords/Windows Hello-তে এটি সংরক্ষিত থাকবে এবং সমর্থিত অন্য ডিভাইসেও ব্যবহার করা যাবে।');}catch(e){console.error(e);alert('Passkey সেটআপ হয়নি: '+(e.message||e));}
+ if(!biometricReady())return alert('ফিঙ্গারপ্রিন্ট সেটআপের জন্য HTTPS বা localhost এবং WebAuthn সমর্থিত ব্রাউজার প্রয়োজন।');
+ try{const challenge=crypto.getRandomValues(new Uint8Array(32));const cred=await navigator.credentials.create({publicKey:{challenge,rp:{name:'Japan Daily',id:location.hostname},user:{id:new TextEncoder().encode('japan-daily-admin'),name:'admin',displayName:'Japan Daily Admin'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});if(!cred)throw new Error('সেটআপ সম্পন্ন হয়নি');localStorage.setItem('jd_biometric_credential',b64url(cred.rawId));alert('এই ডিভাইসে বায়োমেট্রিক লক চালু হয়েছে। এখন ফিঙ্গারপ্রিন্ট দিয়ে লগইন করতে পারবেন।');}catch(e){alert('ফিঙ্গারপ্রিন্ট সেটআপ করা যায়নি: '+(e.message||e));}
 }
 async function fingerprintLogin(){
- if(!biometricReady())return alert('Passkey সমর্থিত ব্রাউজার প্রয়োজন। Chrome/Edge/Safari-এর আপডেটেড সংস্করণে HTTPS দিয়ে চেষ্টা করুন।');
- try{const {data,error}=await supabaseClient.auth.signInWithPasskey();if(error)throw error;if(data?.user){cloudUser=data.user;await enterApp();}}catch(e){console.error(e);alert('Passkey দিয়ে লগইন হয়নি: '+(e.message||e));}
+ const saved=localStorage.getItem('jd_biometric_credential');if(!saved)return alert('আগে পাসওয়ার্ড দিয়ে লগইন করে সেটিংস থেকে ফিঙ্গারপ্রিন্ট চালু করুন।');if(!biometricReady())return alert('এই ব্রাউজার/ঠিকানায় বায়োমেট্রিক লগইন সমর্থিত নয়। HTTPS ব্যবহার করুন।');
+ try{const assertion=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:fromB64url(saved)}],userVerification:'required',timeout:60000}});if(assertion&&b64url(assertion.rawId)===saved)enterApp();else alert('ফিঙ্গারপ্রিন্ট যাচাই হয়নি।');}catch(e){alert('ফিঙ্গারপ্রিন্ট যাচাই করা যায়নি: '+(e.message||e));}
 }
-function removeFingerprint(){alert('Passkey এই ডিভাইসে নয়, আপনার Password Manager/Authenticator-এ সংরক্ষিত থাকে। সরাতে Supabase Account-এর Passkeys settings বা Password Manager থেকে মুছুন।')}
+function removeFingerprint(){if(!localStorage.getItem('jd_biometric_credential'))return alert('ফিঙ্গারপ্রিন্ট চালু নেই।');if(confirm('এই ডিভাইস থেকে ফিঙ্গারপ্রিন্ট লগইন বন্ধ করবেন?')){localStorage.removeItem('jd_biometric_credential');alert('ফিঙ্গারপ্রিন্ট লগইন বন্ধ করা হয়েছে।')}}
 
 async function logout(){await pushCloudData();await supabaseClient.auth.signOut();cloudUser=null;$('app').style.display='none';$('login').style.display='grid';$('password').value=''}
 function initInputs(){['taskDate','diDate','miDate','exDate','reDate','tuDate','saDate'].forEach(id=>$(id).value=today());$('settingAddress').value=db.profile.address||'';$('settingPhone').value=db.profile.phone||''}

@@ -1,0 +1,12 @@
+Android Fingerprint App Lock
+
+এই Android project-এ AndroidX BiometricPrompt যোগ করা হয়েছে।
+- প্রথমবার অ্যাপ চালু হলে স্বাভাবিক ওয়েব লগইন হবে।
+- ওয়েবসাইটের Settings/JavaScript থেকে AndroidFingerprint.enable() কল করলে Fingerprint নিশ্চিত করে চালু হবে।
+- এরপর অ্যাপ খুললে Fingerprint যাচাই করে WebView খুলবে।
+- AndroidFingerprint.isAvailable(), isEnabled(), disable() bridge method-ও আছে।
+
+গুরুত্বপূর্ণ নিরাপত্তা সীমা:
+এটি Android অ্যাপের স্থানীয় biometric app-lock। Fingerprint নিজে Supabase-এ নতুন user identity/session তৈরি করে না এবং Gmail/Password-কে Supabase authentication থেকে সরায় না। প্রথমবার ওয়েবসাইটে স্বাভাবিকভাবে লগইন করতে হবে; WebView-তে Supabase session সংরক্ষিত থাকতে হবে। এটি কোনো server-side passwordless authentication-এর বিকল্প নয়।
+ওয়েবসাইটের Settings-এ Fingerprint চালুর বাটন যুক্ত করতে হলে trusted app context-এ AndroidFingerprint.enable() কল করতে হবে।
+Build workflow দিয়ে APK তৈরি করে বাস্তব Android ফোনে পরীক্ষা করুন। এই ZIP-এ তৈরি APK অন্তর্ভুক্ত নেই।
