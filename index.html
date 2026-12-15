@@ -263,6 +263,85 @@ aside{top:142px;height:calc(100vh - 142px)}
 }
 </style>
 
+
+<style>
+/* Compact mobile navigation */
+@media (max-width: 950px) {
+  #app aside {
+    padding: 4px 5px !important;
+    gap: 3px;
+    scrollbar-width: none;
+    min-height: 0;
+  }
+  #app aside::-webkit-scrollbar { display: none; }
+  #app .nav-btn {
+    width: auto !important;
+    flex: 0 0 auto;
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.15;
+    border-radius: 7px !important;
+    min-height: 30px;
+  }
+}
+@media (max-width: 600px) {
+  #app aside { padding: 3px 4px !important; gap: 2px; }
+  #app .nav-btn {
+    padding: 5px 7px !important;
+    font-size: 10px !important;
+    min-height: 27px;
+    border-radius: 6px !important;
+  }
+}
+</style>
+
+<style id="six-menu-items-per-row">
+@media (max-width: 950px) {
+  #app #nav {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  #app #nav .nav-btn {
+    min-width: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 34px !important;
+    padding: 3px 1px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+  }
+  #app #nav .nav-btn span {
+    display: block !important;
+    width: 100% !important;
+    font-size: 6px !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+@media (max-width: 420px) {
+  #app #nav { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 1px !important; padding: 2px !important; }
+  #app #nav .nav-btn { min-height: 31px !important; font-size: 12px !important; padding: 2px 0 !important; }
+  #app #nav .nav-btn span { font-size: 5.5px !important; }
+}
+</style>
+
 </head><body>
 <div id="login">
  <div class="login-card">
