@@ -371,6 +371,27 @@ aside{top:142px;height:calc(100vh - 142px)}
 }
 </style>
 
+
+<style id="fixed-header-logout-and-sticky-menu">
+/* Keep the header visible and place logout at the upper-right corner. */
+#app .topbar { position: sticky !important; top: 0 !important; z-index: 1000 !important; }
+#app .topbar .top-actions { position: absolute !important; top: 8px !important; right: 10px !important; width: auto !important; z-index: 1002 !important; align-self: auto !important; }
+#app .topbar .brand-text { padding-right: 105px; }
+#app .topbar .top-actions button { white-space: nowrap; }
+/* Keep the navigation bar pinned just below the sticky header while scrolling. */
+@media (max-width: 950px) {
+  #app #nav { position: sticky !important; top: 150px !important; z-index: 999 !important; align-self: start !important; }
+}
+@media (min-width: 951px) {
+  #app aside { position: sticky !important; top: 142px !important; z-index: 50 !important; align-self: start !important; }
+}
+@media (max-width: 560px) {
+  #app .topbar .top-actions { top: 7px !important; right: 8px !important; }
+  #app .topbar .brand-text { padding-right: 92px !important; }
+  #app #nav { top: 140px !important; }
+}
+</style>
+
 </head><body>
 <div id="login">
  <div class="login-card">
