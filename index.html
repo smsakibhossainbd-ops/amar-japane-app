@@ -344,6 +344,33 @@ aside{top:142px;height:calc(100vh - 142px)}
 }
 </style>
 
+
+<style id="compact-three-live-mobile">
+/* Keep Japan/BD time, weather and JPY-BDT in one compact row on phones */
+@media (max-width: 560px) {
+  #app .topbar { padding: 7px 8px !important; gap: 7px !important; }
+  #app .topbar .brand { flex: 1 1 100%; gap: 8px; min-width: 0; }
+  #app .topbar .brand img { width: 48px; height: 48px; border-width: 2px; }
+  #app .topbar .brand-text { gap: 3px; }
+  #app .topbar .brand-title { font-size: 18px; line-height: 1.15; }
+  #app .topbar .brand-contact { font-size: 9px; gap: 2px 7px; }
+  #app .topbar .header-live {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; gap: 5px !important;
+  }
+  #app .topbar .header-live-item {
+    min-width: 0; min-height: 0; padding: 6px 4px !important; border-radius: 8px;
+    display: flex !important; flex-direction: column !important; justify-content: center;
+    align-items: center; text-align: center; gap: 3px !important; overflow: hidden;
+  }
+  #app .topbar .header-live-item span { font-size: 9px !important; line-height: 1.15; }
+  #app .topbar .header-live-item b { font-size: clamp(10px, 3.2vw, 14px) !important; line-height: 1.2; white-space: nowrap; }
+  #app .topbar .header-live-item small { font-size: 8px !important; line-height: 1.15; white-space: nowrap; }
+  #app .topbar .top-actions { width: 100%; justify-content: space-between; }
+  #app .topbar .top-actions #headerDate { display: none !important; }
+}
+</style>
+
 </head><body>
 <div id="login">
  <div class="login-card">
