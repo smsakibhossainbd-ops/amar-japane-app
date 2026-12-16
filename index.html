@@ -552,18 +552,25 @@ function printFinancialRecords(key){
  let view=document.getElementById('androidPrintView');
  if(!view){
   view=document.createElement('div');view.id='androidPrintView';
-  view.innerHTML='<div class="android-print-actions"><button type="button" id="androidPrintNow">🖨️ প্রিন্ট করুন</button><button type="button" id="androidPrintClose" class="secondary">বন্ধ করুন</button></div><div id="androidPrintContent"></div>';
+  view.innerHTML='<div class="android-print-actions"><button type="button" id="androidPrintNow">🖨️ প্রিন্ট / PDF</button><button type="button" id="androidPrintClose" class="secondary">বন্ধ করুন</button></div><div id="androidPrintHelp" class="android-print-help"></div><div id="androidPrintContent"></div>';
   document.body.appendChild(view);
   const style=document.createElement('style');style.id='androidPrintStyle';
-  style.textContent='#androidPrintView{display:none;position:fixed;inset:0;z-index:999999;background:#fff;color:#17233d;overflow:auto;padding:16px;box-sizing:border-box}#androidPrintView .android-print-actions{display:flex;gap:10px;justify-content:flex-end;margin:0 0 16px}#androidPrintView .android-print-sheet{font-family:Arial,sans-serif;color:#17233d}#androidPrintView h2{text-align:center}#androidPrintView table{width:100%;border-collapse:collapse;margin-top:20px}#androidPrintView th,#androidPrintView td{border:1px solid #777;padding:8px;text-align:left;overflow-wrap:anywhere}#androidPrintView th{background:#eee}#androidPrintView .total{font-weight:bold;margin-top:15px}@media print{body>*:not(#androidPrintView){display:none!important}#androidPrintView{display:block!important;position:static!important;inset:auto!important;overflow:visible!important;padding:0!important}#androidPrintView .android-print-actions{display:none!important}#androidPrintView .android-print-sheet{display:block!important}@page{size:auto;margin:12mm}}';
+  style.textContent='#androidPrintView{display:none;position:fixed;inset:0;z-index:2147483000;background:#fff;color:#17233d;overflow:auto;padding:16px;box-sizing:border-box}#androidPrintView .android-print-actions{display:flex;gap:10px;justify-content:flex-end;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2}#androidPrintView .android-print-help{font-size:14px;color:#7a3d00;margin:6px 0 12px}#androidPrintView .android-print-sheet{font-family:Arial,sans-serif;color:#17233d;background:#fff}#androidPrintView h2{text-align:center}#androidPrintView table{width:100%;border-collapse:collapse;margin-top:20px}#androidPrintView th,#androidPrintView td{border:1px solid #777;padding:8px;text-align:left;overflow-wrap:anywhere}#androidPrintView th{background:#eee}#androidPrintView .total{font-weight:bold;margin-top:15px}@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}body>*:not(#androidPrintView){display:none!important}#androidPrintView{display:block!important;position:static!important;inset:auto!important;overflow:visible!important;padding:0!important;width:100%!important}#androidPrintView .android-print-actions,#androidPrintView .android-print-help{display:none!important}#androidPrintView .android-print-sheet{display:block!important}@page{size:auto;margin:12mm}}';
   document.head.appendChild(style);
-  document.getElementById('androidPrintNow').addEventListener('click',()=>{try{window.focus();window.print()}catch(e){alert('এই Android অ্যাপে প্রিন্ট সাপোর্ট নেই। Chrome-এ ফাইলটি খুলে মেনু থেকে Print নির্বাচন করুন।')}});
+  document.getElementById('androidPrintNow').addEventListener('click',()=>{
+   const isAndroidWebView=/Android/i.test(navigator.userAgent)&&(/; wv\)|\bwv\b/i.test(navigator.userAgent)||!window.print);
+   if(isAndroidWebView){
+    document.getElementById('androidPrintHelp').textContent='আপনি Android অ্যাপের ভেতরে আছেন। এই অ্যাপে Native Print সুবিধা চালু নেই। একই HTML ফাইল Chrome ব্রাউজারে খুলে আবার “প্রিন্ট / PDF” চাপুন, অথবা অ্যাপের নির্মাতাকে Android PrintManager যুক্ত করতে বলুন।';
+    return;
+   }
+   try{window.focus();window.print();}
+   catch(e){document.getElementById('androidPrintHelp').textContent='এই পরিবেশে প্রিন্ট চালু হয়নি। Chrome ব্রাউজারে ফাইলটি খুলে আবার চেষ্টা করুন।';}
+  });
   document.getElementById('androidPrintClose').addEventListener('click',()=>{view.style.display='none';document.body.style.overflow=''});
  }
  document.getElementById('androidPrintContent').innerHTML=printHtml;
+ document.getElementById('androidPrintHelp').textContent='প্রিন্ট করার আগে তালিকাটি দেখে নিন। তারপর উপরের “প্রিন্ট / PDF” বাটন চাপুন।';
  view.style.display='block';document.body.style.overflow='hidden';
- // Same-page printing avoids popup/new-window restrictions common in Android WebView.
- setTimeout(()=>{try{window.focus();window.print()}catch(e){/* Keep the preview open so the user can use the Android browser print menu. */}},250);
 }
 
 function removeProtectedRecord(k,i){
