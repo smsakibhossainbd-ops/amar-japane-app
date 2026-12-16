@@ -76,7 +76,7 @@ aside{top:142px;height:calc(100vh - 142px)}
 .header-live-item{min-height:78px;justify-content:center}
 .header-live-item b{line-height:1.25}
 @media(max-width:900px){
- .topbar{position:relative;min-height:0;padding:12px;gap:12px}
+ .topbar{position:sticky !important;top:0 !important;z-index:1000 !important;min-height:0;padding:12px;gap:12px}
  .brand{flex:1 1 100%;width:100%;min-width:0}
  .header-live{flex:1 1 100%;width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr))}
  .top-actions{position:static;align-self:center;margin-left:auto}
