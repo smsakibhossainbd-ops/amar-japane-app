@@ -202,6 +202,49 @@ aside{top:142px;height:calc(100vh - 142px)}
   }
 }
 
+
+/* Compact live information strip on mobile: time, weather and JPY/BDT in one row */
+@media (max-width: 650px) {
+  .header-live {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+    order: 3;
+  }
+  .header-live-item {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 5px 4px !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    text-align: center !important;
+    overflow: hidden !important;
+  }
+  .header-live-item > span {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  .header-live-item > b {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+  }
+  .header-live-item > small {
+    display: none !important;
+  }
+}
+
 </style>
 <style id="mobile-layout-fix">
 /* Mobile navigation and layout improvements */
