@@ -380,15 +380,21 @@ aside{top:142px;height:calc(100vh - 142px)}
 #app .topbar .top-actions button { white-space: nowrap; }
 /* Keep the navigation bar pinned just below the sticky header while scrolling. */
 @media (max-width: 950px) {
-  #app #nav { position: sticky !important; top: 150px !important; z-index: 999 !important; align-self: start !important; }
+  /* Navigation sits directly beneath the header and sticks at its exact height. */
+  #app #nav {
+    position: sticky !important;
+    top: var(--live-header-height, 150px) !important;
+    z-index: 999 !important;
+    align-self: start !important;
+    margin-top: 0 !important;
+  }
 }
 @media (min-width: 951px) {
-  #app aside { position: sticky !important; top: 142px !important; z-index: 50 !important; align-self: start !important; }
+  #app aside { position: sticky !important; top: var(--live-header-height, 142px) !important; z-index: 50 !important; align-self: start !important; }
 }
 @media (max-width: 560px) {
   #app .topbar .top-actions { top: 7px !important; right: 8px !important; }
   #app .topbar .brand-text { padding-right: 92px !important; }
-  #app #nav { top: 140px !important; }
 }
 </style>
 
@@ -496,7 +502,9 @@ async function createCloudAccount(){
 }
 window.createCloudAccount=createCloudAccount;
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('createAccountBtn');if(b)b.addEventListener('click',e=>{e.preventDefault();createCloudAccount()})});
-async function enterApp(){const {data,error}=await supabaseClient.auth.getSession();if(error||!data.session){alert('ক্লাউড লগইন সেশন পাওয়া যায়নি। ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।');return}cloudUser=data.session.user;$('login').style.display='none';$('app').style.display='block';load();await loadCloudData();initInputs();renderAll();showPage('home');loadLive();}
+function syncStickyHeaderHeight(){const header=document.querySelector('#app .topbar');if(header&&document.getElementById('app').style.display!=='none'){document.getElementById('app').style.setProperty('--live-header-height',header.getBoundingClientRect().height+'px')}}
+window.addEventListener('resize',syncStickyHeaderHeight);
+async function enterApp(){const {data,error}=await supabaseClient.auth.getSession();if(error||!data.session){alert('ক্লাউড লগইন সেশন পাওয়া যায়নি। ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।');return}cloudUser=data.session.user;$('login').style.display='none';$('app').style.display='block';syncStickyHeaderHeight();load();await loadCloudData();initInputs();renderAll();showPage('home');loadLive();}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('username').value.trim(),password=$('password').value;const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){alert('লগইন হয়নি: '+error.message);return}cloudUser=data.user;await enterApp()});
 async function loadCloudData(){if(!cloudUser)return;const {data,error}=await supabaseClient.from('japan_daily_cloud').select('data').eq('user_id',cloudUser.id).maybeSingle();if(error){console.error(error);alert('ক্লাউড ডেটা পড়া যায়নি: '+error.message);return}if(data&&data.data){keys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(data.data,k))db[k]=data.data[k]});keys.forEach(save);cloudLastUpdate=data.updated_at||new Date().toISOString();return}await uploadLegacyDocs();await pushCloudData();}
 function queueCloudSync(){if(!cloudUser)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(pushCloudData,900)}
