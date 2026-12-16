@@ -202,49 +202,6 @@ aside{top:142px;height:calc(100vh - 142px)}
   }
 }
 
-
-/* Compact live information strip on mobile: time, weather and JPY/BDT in one row */
-@media (max-width: 650px) {
-  .header-live {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    flex: 1 1 100% !important;
-    order: 3;
-  }
-  .header-live-item {
-    min-width: 0 !important;
-    min-height: 0 !important;
-    padding: 5px 4px !important;
-    border-radius: 8px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    text-align: center !important;
-    overflow: hidden !important;
-  }
-  .header-live-item > span {
-    font-size: 9px !important;
-    line-height: 1.15 !important;
-    white-space: nowrap !important;
-  }
-  .header-live-item > b {
-    font-size: 12px !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 100% !important;
-  }
-  .header-live-item > small {
-    display: none !important;
-  }
-}
-
 </style>
 <style id="mobile-layout-fix">
 /* Mobile navigation and layout improvements */
@@ -385,21 +342,107 @@ aside{top:142px;height:calc(100vh - 142px)}
 }
 </style>
 
-<style id="japan-daily-sticky-header-fix">
-/* Keep the main Japan Daily header visible while the page scrolls. */
-#app > .topbar,
-#app header.topbar {
-  position: -webkit-sticky !important;
+
+<style id="japan-daily-mobile-header-update">
+/* Japan Daily: keep the header visible and make live info compact on phones */
+#app > .topbar {
   position: sticky !important;
+  position: -webkit-sticky !important;
   top: 0 !important;
-  z-index: 10000 !important;
+  z-index: 1000 !important;
   width: 100%;
-  box-sizing: border-box;
-  background: rgba(10, 25, 60, 0.96) !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+}
+@media (max-width: 650px) {
+  #app > .topbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas: "brand actions" "live live" !important;
+    align-items: center !important;
+    gap: 6px 8px !important;
+    padding: 7px 9px !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  #app > .topbar .brand {
+    grid-area: brand !important;
+    min-width: 0 !important;
+    width: auto !important;
+    flex: none !important;
+    gap: 7px !important;
+    align-items: center !important;
+  }
+  #app > .topbar .brand img {
+    width: 36px !important;
+    height: 36px !important;
+    border-width: 2px !important;
+  }
+  #app > .topbar .brand-text {
+    min-width: 0 !important;
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+  #app > .topbar .brand-title {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #app > .topbar .brand-contact { display: none !important; }
+  #app > .topbar .top-actions {
+    grid-area: actions !important;
+    position: static !important;
+    align-self: center !important;
+    justify-self: end !important;
+    display: flex !important;
+    gap: 4px !important;
+  }
+  #app > .topbar .top-actions button {
+    font-size: 10px !important;
+    padding: 5px 7px !important;
+    white-space: nowrap !important;
+  }
+  #app > .topbar .header-live {
+    grid-area: live !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+    margin: 0 !important;
+  }
+  #app > .topbar .header-live-item {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 4px 3px !important;
+    border-radius: 7px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    overflow: hidden !important;
+    text-align: center !important;
+  }
+  #app > .topbar .header-live-item span {
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  #app > .topbar .header-live-item b {
+    display: block !important;
+    max-width: 100% !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #app > .topbar .header-live-item small { display: none !important; }
 }
 </style>
+
 </head><body>
 <div id="login">
  <div class="login-card">
